@@ -1,6 +1,7 @@
 // use std::time::{Duration, Instant};
 // use std::collections::HashSet;
 
+use std::cmp::{max, min};
 use std::collections::HashSet;
 
 #[derive(Debug)]
@@ -25,8 +26,6 @@ enum Token {
 //     // // leaves_id_old: Vec<usize>,
 //     // // leaves_id_updated: Vec<usize>,
 // }
-
-
 
 #[allow(dead_code)]
 pub fn exo11(lines: Vec<&str>) -> i64 {
@@ -59,12 +58,15 @@ pub fn exo11gold(lines: Vec<&str>) -> usize {
     let mut initial_intervals = Vec::new();
     initial_intervals.push((2026, 2026));
 
-    lines
+    let res = lines
         .iter()
         .rev()
         .map(|x| x.split(' ').map(tokenize).collect())
-        .fold(initial_buffers, iterategold)
-        .len()
+        .fold(initial_intervals, iterategold);
+        
+    println!("{:#?}", res);
+
+    0
 }
 
 fn tokenize(input: &str) -> Token {
@@ -83,10 +85,8 @@ fn tokenize(input: &str) -> Token {
     }
 }
 
-fn iterategold(mut from_intervals: Vec<(i64, i64)>, tokens: Vec<Token>) -> HashSet<i64> {
-
+fn iterategold(mut from_intervals: Vec<(i64, i64)>, tokens: Vec<Token>) -> Vec<(i64, i64)> {
     let mut res = Vec::with_capacity(from_intervals.len());
-
 
     if tokens.len() != 9 {
         if let Token::Plus = tokens[3] {
@@ -115,43 +115,22 @@ fn iterategold(mut from_intervals: Vec<(i64, i64)>, tokens: Vec<Token>) -> HashS
         if let Token::Plus = tokens[3] {
             let Token::Int(i1) = tokens[4] else { panic!() };
 
-            for k in from_set.drain() {
-                if i1 > 0 && (i2 + 1..=i2 + i1).contains(&k) {
-                    continue;
-                } else if i1 < 0 && (i2 + i1 + 1..=i2).contains(&k) {
-                    //branch
-                    res.insert(k);
-                    res.insert(k - i1);
-                } else if k > i1 + i2 {
-                    res.insert(k - i1);
+            for (frontier1, frontier2) in from_intervals.into_iter() {
+                if i1 <= 0 {
+                    let nf1 = min(frontier1, i1 + i2 + 1);
+                    let nf2 = max(i2, frontier2 + i1);
+                    res.push((nf1, nf2));
                 } else {
-                    res.insert(k);
+                    res.push((frontier1, i2));
+                    res.push((i1 + i2 + 1, i1 + frontier2));
                 }
             }
         } else if let Token::Minus = tokens[3] {
             let Token::Int(i1) = tokens[2] else { panic!() };
-            for k in from_set.drain()  {
-                let two_i2 = 2 * i2;
-
-                if two_i2 < i1 {
-                    if k > i1 - i2 - 1 {
-                        continue;
-                    } else if k > i2 {
-                        res.insert(i1 - k);
-                    } else {
-                        res.insert(i1 - k);
-                        res.insert(k);
-                    }
-                } else {
-                    if k > i2 {
-                        continue;
-                    } else if k > i1 - i2 - 1 {
-                        res.insert(k);
-                    } else {
-                        res.insert(i1 - k);
-                        res.insert(k);
-                    }
-                }
+            for (frontier1, frontier2) in from_intervals.into_iter() {
+                let nf2 = max(i2, i1 - i2 - 1);
+                let nf1 = min(frontier1, i1 - frontier2);
+                res.push((nf1, nf2));
             }
         } else {
             panic!()
@@ -160,44 +139,22 @@ fn iterategold(mut from_intervals: Vec<(i64, i64)>, tokens: Vec<Token>) -> HashS
         if let Token::Plus = tokens[3] {
             let Token::Int(i1) = tokens[4] else { panic!() };
 
-            for k in from_set.drain()  {
-                if i1 < 0 && (i2 + i1..i2).contains(&k) {
-                    continue;
-                } else if i1 > 0 && (i2..i2 + i1).contains(&k) {
-                    //branch
-                    res.insert(k);
-                    res.insert(k - i1);
-                } else if k < i1 + i2 {
-                    res.insert(k - i1);
+            for (frontier1, frontier2) in from_intervals.into_iter() {
+                if i1 >= 0 {
+                    let nf1 = min(frontier1 + i1, i2);
+                    let nf2 = max(i2 + i1 - 1, frontier2);
+                    res.push((nf1, nf2));
                 } else {
-                    res.insert(k);
+                    res.push((frontier1 + i1, i2 + i1 - 1));
+                    res.push((i1 + i2, frontier2));
                 }
             }
         } else if let Token::Minus = tokens[3] {
             let Token::Int(i1) = tokens[2] else { panic!() };
-            for k in from_set.drain()  {
-                let two_i2 = 2 * i2;
-
-                if two_i2 < i1 {
-
-                    if k < i2 {
-                        continue;
-                    } else if k < i1 - i2 + 1 {
-                        res.insert(k);
-                    } else {
-                        res.insert(i1 - k);
-                        res.insert(k);
-                    }
-                } else {
-                    if k < i1 - i2 + 1 {
-                        continue;
-                    } else if k < i2 {
-                        res.insert(i1 - k);
-                    } else {
-                        res.insert(i1 - k);
-                        res.insert(k);
-                    }
-                }
+            for (frontier1, frontier2) in from_intervals.into_iter() {
+                let nf1 = min(i2, i1 - i2 + 1);
+                let nf2 = max(frontier1, i1 - frontier2);
+                res.push((nf1, nf2));
             }
         } else {
             panic!()
